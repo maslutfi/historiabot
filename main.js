@@ -120,6 +120,20 @@ function hideTyping() {
 }
 
 // --- Initialization ---
+document.addEventListener('DOMContentLoaded', () => {
+    // Auto-fill from .env if available
+    const envApiKey = import.meta.env.VITE_GEMINI_API_KEY;
+    if (envApiKey) {
+        apiKeyInput.value = envApiKey;
+        apiKeyInput.closest('.form-group').style.display = 'none'; // Hide input
+        
+        // Auto-submit the form so the bot is ready without a click
+        setTimeout(() => {
+            settingsForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+        }, 100);
+    }
+});
+
 settingsForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const key = apiKeyInput.value.trim();
@@ -193,8 +207,9 @@ chatForm.addEventListener('submit', async (e) => {
         let result = responseResult.response;
 
         // Check for function calling
-        if (result.functionCalls && result.functionCalls().length > 0) {
-            const call = result.functionCalls()[0];
+        const functionCalls = result.functionCalls ? result.functionCalls() : undefined;
+        if (functionCalls && functionCalls.length > 0) {
+            const call = functionCalls[0];
             if (call.name === "getWeather") {
                 const apiResult = await getWeatherFunction(call.args);
                 
