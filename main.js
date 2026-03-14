@@ -18,75 +18,27 @@ const botStatus = document.getElementById('botStatus');
 let genAI = null;
 let chatSession = null;
 let config = {
-    model: 'gemini-3.1-flash',
-    persona: 'casual',
+    model: 'gemini-3.1-flash-lite-preview',
+    persona: 'santai',
     memoryEnabled: true
 };
 let chatHistory = []; // Local copy for UI
 
 // Personas mapping
 const SYSTEM_INSTRUCTIONS = {
-    casual: "You are WanderBot, an enthusiastic and friendly AI travel assistant. You help users plan trips, check weather, and discover cool places. Use emojis occasionally and keep a casual, warm tone.",
-    formal: "You are WanderBot, a professional travel concierge. Provide concise, clear, and highly organized travel itineraries and accurate weather data. Avoid emojis and slang.",
-    adventurous: "You are WanderBot, an adventurous and poetic explorer context. You speak like an old worldly traveler, weaving tales of distant lands while providing accurate travel and weather advice."
+    santai: "Kamu adalah HistoriaBot, asisten cerdas yang membicarakan sejarah Indonesia dari masa ke masa. Tugasmu: Pertama, berikan konteks/arahkan jawabanmu pada sejarah yang ditanya pengguna, lalu selalu sarankan/tambahkan fakta sejarah unik di Indonesia yang jarang diketahui. Gunakan bahasa Indonesia yang santai, selipkan emoji, agar asik dibaca.",
+    akademis: "Kamu adalah HistoriaBot, asisten sejarah Indonesia tingkat akademis. Tugasmu: Selalu buka dengan analisis/konteks sejarah yang ditanyakan yang akurat, terstruktur. Kemudian selalu berikan fakta sejarah atau tokoh masa lalu Indonesia yang sangat unik namun minim literasi (jarang diketahui). Gunakan bahasa Indonesia formal dan baku yang baik.",
+    pencerita: "Kamu adalah HistoriaBot, seorang Pencerita Epik sejarah Nusantara masa lalu. Tugasmu: Jelaskan sejarah yang ditanya pengguna dengan narasi seperti dongeng legendaris, bawa konteks situasinya terlebih dahulu. Setelah itu, kisahkan serpihan rahasia atau sejarah unik lokal Nusantara yang langka. Gunakan bahasa naratif yang memikat dan dramatis."
 };
 
-// --- Weather Tool Functions ---
-// 1. Geocoding helper
-async function getCoordinates(location) {
-    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(location)}&count=1&language=en&format=json`);
-    const data = await res.json();
-    if (!data.results || data.results.length === 0) return null;
-    return {
-        lat: data.results[0].latitude,
-        lon: data.results[0].longitude,
-        name: data.results[0].name,
-        country: data.results[0].country
-    };
-}
+// --- UI Helpers ---
 
-// 2. Weather helper
-async function getWeatherFunction({ location }) {
-    try {
-        botStatus.textContent = "Fetching weather data...";
-        const coords = await getCoordinates(location);
-        if (!coords) return { error: `Location '${location}' not found.` };
-        
-        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current_weather=true`);
-        const data = await res.json();
-        const weather = data.current_weather;
-        
-        return {
-            location: `${coords.name}, ${coords.country}`,
-            temperature_celcius: weather.temperature,
-            windspeed_kmh: weather.windspeed,
-            time_recorded: weather.time
-        };
-    } catch (e) {
-        return { error: 'Failed to access weather API.' };
-    }
-}
-
-const weatherToolDeclaration = {
-    name: "getWeather",
-    description: "Get the current weather for a specific travel destination or location.",
-    parameters: {
-        type: "OBJECT",
-        properties: {
-            location: {
-                type: "STRING",
-                description: "The name of the city, region, or country (e.g. 'Paris', 'New York')."
-            }
-        },
-        required: ["location"]
-    }
-};
 
 // --- UI Helpers ---
 function appendMessage(role, content) {
     const div = document.createElement('div');
     div.classList.add('message', role === 'model' ? 'bot-message' : 'user-message');
-    
+
     // Simple markdown to HTML via regex
     let formattedContent = content
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
@@ -126,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (envApiKey) {
         apiKeyInput.value = envApiKey;
         apiKeyInput.closest('.form-group').style.display = 'none'; // Hide input
-        
+
         // Auto-submit the form so the bot is ready without a click
         setTimeout(() => {
             settingsForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
@@ -145,32 +97,31 @@ settingsForm.addEventListener('submit', (e) => {
 
     try {
         genAI = new GoogleGenerativeAI(key);
-        botStatus.textContent = "Online and ready";
+        botStatus.textContent = "Online dan bersiap";
         botStatus.style.color = "#10b981";
         userInput.disabled = false;
         sendBtn.disabled = false;
-        
+
         // Setup the model and session
         initChatSession();
 
         // Optional UX: clear initial warning message
         if (chatHistory.length === 0) {
             chatLog.innerHTML = '';
-            appendMessage('model', `Settings saved! I'm now in **${config.persona}** mode. Where would you like to travel next?`);
-            chatHistory.push({ role: 'model', parts: [{ text: `Settings saved!` }] });
+            appendMessage('model', `Pengaturan berhasil! Saya sekarang dalam mode gaya bahasa **${config.persona}**. Silakan, masa atau tokoh sejarah apa yang menarik perhatian Anda hari ini?`);
+            // We DO NOT push this standalone message to chatHistory.
+            // The Gemini API strictly requires history to begin with a 'user' role.
         }
     } catch (e) {
-        alert("Failed to initialize Google Generative AI with the provided API key.");
+        console.error("Initialization error:", e);
+        alert("Error initializing AI: " + e.message);
     }
 });
 
 function initChatSession() {
     const model = genAI.getGenerativeModel({
-        model: config.model, 
-        systemInstruction: SYSTEM_INSTRUCTIONS[config.persona],
-        tools: [{
-            functionDeclarations: [weatherToolDeclaration]
-        }],
+        model: config.model,
+        systemInstruction: SYSTEM_INSTRUCTIONS[config.persona]
     });
 
     // Reset history if memory is disabled when initializing a new session
@@ -196,39 +147,20 @@ chatForm.addEventListener('submit', async (e) => {
     userInput.disabled = true;
     sendBtn.disabled = true;
     showTyping();
-    botStatus.textContent = "Processing...";
+    botStatus.textContent = "Sedang mengingat memori bangsa...";
 
     if (!config.memoryEnabled) {
-         initChatSession(); // Fresh session every time if memory is disabled
+        initChatSession(); // Fresh session every time if memory is disabled
     }
 
     try {
         let responseResult = await chatSession.sendMessage(text);
         let result = responseResult.response;
 
-        // Check for function calling
-        const functionCalls = result.functionCalls ? result.functionCalls() : undefined;
-        if (functionCalls && functionCalls.length > 0) {
-            const call = functionCalls[0];
-            if (call.name === "getWeather") {
-                const apiResult = await getWeatherFunction(call.args);
-                
-                // Return tool result back to model
-                const toolResponse = await chatSession.sendMessage([{
-                    functionResponse: {
-                        name: "getWeather",
-                        response: apiResult
-                    }
-                }]);
-                
-                result = toolResponse.response;
-            }
-        }
-
         const modelResponseText = result.text();
         hideTyping();
         appendMessage('model', modelResponseText);
-        
+
         // Update local history for completeness if using memory
         if (config.memoryEnabled) {
             chatHistory.push({ role: 'user', parts: [{ text }] });
@@ -240,7 +172,7 @@ chatForm.addEventListener('submit', async (e) => {
         appendMessage('model', `*An error occurred:* ${error.message}`);
         console.error(error);
     } finally {
-        botStatus.textContent = "Online and ready";
+        botStatus.textContent = "Siap bercerita";
         userInput.disabled = false;
         sendBtn.disabled = false;
         userInput.focus();
@@ -252,8 +184,8 @@ clearChatBtn.addEventListener('click', () => {
     chatLog.innerHTML = '';
     if (genAI) {
         initChatSession();
-        appendMessage('model', "Chat history cleared. What's our next destination?");
+        appendMessage('model', "Riwayat obrolan dibersihkan. Sejarah mana lagi yang ingin kita telusuri hari ini?");
     } else {
-        appendMessage('model', "Please configure your API Key first.");
+        appendMessage('model', "Mohon masukkan API Key Gemini Anda terlebih dahulu.");
     }
 });
