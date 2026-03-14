@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WanderBot - AI Travel Planner</title>
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet" />
+    <!-- Feather Icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+    <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Sidebar for Settings -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2><i data-feather="compass" class="icon"></i> WanderBot</h2>
+                <p>AI Travel Assistant</p>
+            </div>
+            
+            <form id="settingsForm" class="settings-form">
+                <div class="form-group">
+                    <label for="apiKey">Gemini API Key</label>
+                    <input type="password" id="apiKey" placeholder="Enter API Key" required autocomplete="off" />
+                    <small>Required to power the AI. Get one from Google AI Studio.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="persona">Language Style</label>
+                    <select id="persona">
+                        <option value="casual">Casual & Enthusiastic</option>
+                        <option value="formal">Formal & Professional</option>
+                        <option value="adventurous">Adventurous & Poetic</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="memory">Enable Memory</label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="memory" checked />
+                        <span class="slider round"></span>
+                    </label>
+                    <small>Retains previous messages in the context</small>
+                </div>
+
+                <button type="submit" class="btn primary-btn"><i data-feather="save" class="icon-sm"></i> Save Configuration</button>
+            </form>
+
+            <div class="sidebar-footer">
+                <button type="button" id="clearChatBtn" class="btn secondary-btn ghost"><i data-feather="trash-2" class="icon-sm"></i> Clear Chat</button>
+            </div>
+        </aside>
+
+        <!-- Main Chat Interface -->
+        <main class="chat-interface">
+            <header class="chat-header">
+                <div class="bot-info">
+                    <div class="bot-avatar">
+                        <img src="https://api.dicebear.com/7.x/bottts/svg?seed=WanderBot&backgroundColor=1f2937" alt="WanderBot Avatar" />
+                        <span class="status-indicator online"></span>
+                    </div>
+                    <div>
+                        <h3>WanderBot</h3>
+                        <p id="botStatus">Ready to explore</p>
+                    </div>
+                </div>
+            </header>
+
+            <div id="chatLog" class="chat-log">
+                <!-- Initial Welcome Message -->
+                <div class="message bot-message">
+                    <div class="message-content">
+                        Hello! I'm WanderBot, your personal travel assistant. 🌍<br/><br/>
+                        Please enter your Gemini API Key in the settings sidebar to get started. Once connected, ask me to plan a trip or check the weather for your next adventure!
+                    </div>
+                </div>
+            </div>
+
+            <form id="chatForm" class="chat-input-area">
+                <div class="input-wrapper">
+                    <input type="text" id="userInput" placeholder="Where do you want to go today?" autocomplete="off" disabled />
+                    <button type="submit" id="sendBtn" class="send-btn" disabled>
+                        <i data-feather="send"></i>
+                    </button>
+                </div>
+            </form>
+        </main>
+    </div>
+    
+    <script type="module" src="./main.js"></script>
+    <script>
+      feather.replace();
+    </script>
+</body>
+</html>
