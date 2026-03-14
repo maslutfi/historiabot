@@ -3,6 +3,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 // Elements
 const settingsForm = document.getElementById('settingsForm');
 const apiKeyInput = document.getElementById('apiKey');
+const aiModelSelect = document.getElementById('aiModel');
 const personaSelect = document.getElementById('persona');
 const memoryToggle = document.getElementById('memory');
 const clearChatBtn = document.getElementById('clearChatBtn');
@@ -17,6 +18,7 @@ const botStatus = document.getElementById('botStatus');
 let genAI = null;
 let chatSession = null;
 let config = {
+    model: 'gemini-3.1-flash',
     persona: 'casual',
     memoryEnabled: true
 };
@@ -123,6 +125,7 @@ settingsForm.addEventListener('submit', (e) => {
     const key = apiKeyInput.value.trim();
     if (!key) return;
 
+    config.model = aiModelSelect.value;
     config.persona = personaSelect.value;
     config.memoryEnabled = memoryToggle.checked;
 
@@ -149,7 +152,7 @@ settingsForm.addEventListener('submit', (e) => {
 
 function initChatSession() {
     const model = genAI.getGenerativeModel({
-        model: "gemini-1.5-flash", 
+        model: config.model, 
         systemInstruction: SYSTEM_INSTRUCTIONS[config.persona],
         tools: [{
             functionDeclarations: [weatherToolDeclaration]

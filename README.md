@@ -6,7 +6,7 @@ Built with **Vite**, **Vanilla JS**, and the **Google Generative AI SDK**.
 
 ## Features
 
-- **Conversational Travel Concierge**: A chatbot powered by Google's Gemini 1.5 Flash.
+- **Conversational Travel Concierge**: A chatbot powered by Google's latest Gemini models (gemini-3.1-pro/flash, gemini-3.0, gemini-2.5, gemini-2.0).
 - **Dynamic Context Memory**: Toggle whether the AI remembers the past steps in your itinerary planning.
 - **Customizable Persona**: Switch between *Casual*, *Formal*, and *Adventurous* conversational styles.
 - **Real-time API Integration (Function Calling)**: Seamless integration with `open-meteo` and `geocoding-api` to pull live weather and coordinate data based on the AI's autonomous tool invocations.
